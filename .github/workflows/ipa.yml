@@ -1,0 +1,52 @@
+name: Unsigned IPA
+
+# Builds Moonlight for real iPhones without code signing.
+# Download the artifact and install it with Sideloadly/AltStore (they sign it with your Apple ID).
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - lowlatency
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Show Xcode
+        run: xcodebuild -version
+
+      - name: Download dependencies
+        run: python3 setup-deps.py
+
+      - name: Build (iphoneos, unsigned)
+        run: |
+          xcodebuild -project Moonlight.xcodeproj -scheme "Moonlight" -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            clean build
+
+      - name: Package IPA
+        run: |
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -1)
+          echo "App: $APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry Moonlight-lowlatency-unsigned.ipa Payload
+          ls -la Moonlight-lowlatency-unsigned.ipa
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: Moonlight-lowlatency-unsigned
+          path: Moonlight-lowlatency-unsigned.ipa
+          retention-days: 14
