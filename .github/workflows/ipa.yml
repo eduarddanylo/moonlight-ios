@@ -12,13 +12,19 @@ permissions:
   contents: read
 
 jobs:
+  # Sanity check: proves Actions runs at all for this account (macOS queues can be full)
+  linux-ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Actions works"
+
   ipa:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         # Try two images; whichever gets a runner (and has the newest Xcode) produces the IPA
-        os: [macos-26, macos-15]
+        os: [macos-26, macos-15-intel]
     timeout-minutes: 60
     steps:
       - name: Checkout
